@@ -1,0 +1,337 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TastyBite — Order Food Online</title>
+<style>
+  :root{
+    --primary:#ff5722;
+    --dark:#222;
+    --light:#f7f7f7;
+    --card-bg:#fff;
+  }
+  *{margin:0;padding:0;box-sizing:border-box;font-family:'Segoe UI',Arial,sans-serif;}
+  body{background:var(--light);color:var(--dark);}
+
+  /* NAVBAR */
+  header{
+    background:var(--dark);
+    color:#fff;
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    padding:15px 30px;
+    flex-wrap:wrap;
+  }
+  header h1{color:var(--primary);font-size:24px;}
+  nav ul{list-style:none;display:flex;gap:20px;flex-wrap:wrap;}
+  nav ul li a{color:#fff;text-decoration:none;font-size:15px;}
+  nav ul li a:hover{color:var(--primary);}
+  .cart-btn{
+    background:var(--primary);color:#fff;border:none;
+    padding:8px 16px;border-radius:20px;cursor:pointer;font-size:14px;
+  }
+
+  /* HERO */
+  .hero{
+    background:linear-gradient(rgba(0,0,0,0.5),rgba(0,0,0,0.5)),
+      url('https://images.unsplash.com/photo-1504674900247-0877df9cc836?auto=format&fit=crop&w=1400&q=80') center/cover;
+    color:#fff;text-align:center;padding:80px 20px;
+  }
+  .hero h2{font-size:36px;margin-bottom:10px;}
+  .hero p{font-size:16px;margin-bottom:20px;}
+  .hero button{
+    background:var(--primary);color:#fff;border:none;
+    padding:12px 28px;border-radius:25px;font-size:16px;cursor:pointer;
+  }
+
+  /* CATEGORY */
+  .categories{
+    display:flex;justify-content:center;gap:15px;
+    padding:25px 15px;flex-wrap:wrap;background:#fff;
+  }
+  .categories button{
+    padding:8px 18px;border:1px solid var(--primary);
+    border-radius:20px;background:transparent;color:var(--primary);
+    cursor:pointer;font-size:14px;transition:0.3s;
+  }
+  .categories button.active,
+  .categories button:hover{background:var(--primary);color:#fff;}
+
+  /* MENU GRID */
+  .menu-section{padding:30px 20px;}
+  .menu-section h2{text-align:center;margin-bottom:25px;font-size:26px;}
+  .menu-grid{
+    display:grid;
+    grid-template-columns:repeat(auto-fit,minmax(230px,1fr));
+    gap:22px;max-width:1200px;margin:0 auto;
+  }
+  .food-card{
+    background:var(--card-bg);border-radius:12px;overflow:hidden;
+    box-shadow:0 3px 10px rgba(0,0,0,0.08);transition:transform .2s;
+  }
+  .food-card:hover{transform:translateY(-5px);}
+  .food-card img{width:100%;height:160px;object-fit:cover;}
+  .food-info{padding:14px;}
+  .food-info h3{font-size:17px;margin-bottom:5px;}
+  .food-info p{font-size:13px;color:#666;margin-bottom:10px;min-height:34px;}
+  .price-row{
+    display:flex;justify-content:space-between;align-items:center;
+  }
+  .price-row span{font-weight:bold;color:var(--primary);font-size:16px;}
+  .price-row button{
+    background:var(--dark);color:#fff;border:none;
+    padding:6px 14px;border-radius:6px;cursor:pointer;font-size:13px;
+  }
+  .price-row button:hover{background:var(--primary);}
+
+  /* FOOTER */
+  footer{
+    background:var(--dark);color:#ccc;text-align:center;
+    padding:20px;margin-top:40px;font-size:14px;
+  }
+  footer span{color:var(--primary);}
+
+  /* CART PANEL */
+  .cart-panel{
+    position:fixed;top:0;right:-360px;width:340px;height:100%;
+    background:#fff;box-shadow:-2px 0 15px rgba(0,0,0,0.2);
+    z-index:1001;transition:right .3s ease;
+  }
+  .cart-panel.open{right:0;}
+  .cart-panel-inner{padding:20px;height:100%;display:flex;flex-direction:column;}
+  .cart-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:15px;}
+  .close-btn{background:none;border:none;font-size:18px;cursor:pointer;}
+  #cartItems{flex:1;overflow-y:auto;}
+  .cart-item{
+    display:flex;justify-content:space-between;align-items:center;
+    padding:10px 0;border-bottom:1px solid #eee;font-size:14px;
+  }
+  .cart-item button{
+    background:#eee;border:none;width:22px;height:22px;border-radius:4px;cursor:pointer;
+  }
+  .cart-total{
+    display:flex;justify-content:space-between;font-weight:bold;
+    padding-top:15px;border-top:2px solid var(--dark);font-size:16px;
+  }
+  .overlay{
+    display:none;position:fixed;top:0;left:0;width:100%;height:100%;
+    background:rgba(0,0,0,0.4);z-index:1000;
+  }
+  .overlay.show{display:block;}
+  .empty-cart{color:#999;text-align:center;margin-top:30px;font-size:14px;}
+
+  /* RESPONSIVE */
+  @media(max-width:600px){
+    header{flex-direction:column;gap:10px;text-align:center;}
+    .hero h2{font-size:26px;}
+    nav ul{justify-content:center;}
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>🍔 TastyBite</h1>
+  <nav>
+    <ul>
+      <li><a href="#">Home</a></li>
+      <li><a href="#menu">Menu</a></li>
+      <li><a href="#">About</a></li>
+      <li><a href="#">Contact</a></li>
+    </ul>
+  </nav>
+  <button class="cart-btn" id="cartBtn" onclick="showCart()">🛒 Cart (<span id="cartCount">0</span>)</button>
+</header>
+
+<div id="cartPanel" class="cart-panel">
+  <div class="cart-panel-inner">
+    <div class="cart-header">
+      <h3>Your Cart</h3>
+      <button onclick="closeCart()" class="close-btn">✕</button>
+    </div>
+    <div id="cartItems"></div>
+    <div class="cart-total">
+      <span>Total:</span>
+      <span>₹<span id="cartTotal">0</span></span>
+    </div>
+  </div>
+</div>
+<div id="overlay" class="overlay" onclick="closeCart()"></div>
+
+<section class="hero">
+  <h2>Delicious Food, Delivered Fast</h2>
+  <p>Order your favorite meals from the best local restaurants</p>
+  <button onclick="document.getElementById('menu').scrollIntoView({behavior:'smooth'})">Order Now</button>
+</section>
+
+<div class="categories" id="categoryBar">
+  <button class="active" data-cat="all">All</button>
+  <button data-cat="pizza">Pizza</button>
+  <button data-cat="burgers">Burgers</button>
+  <button data-cat="biryani">Biryani</button>
+  <button data-cat="desserts">Desserts</button>
+  <button data-cat="drinks">Drinks</button>
+</div>
+
+<section class="menu-section" id="menu">
+  <h2>Our Menu</h2>
+  <div class="menu-grid">
+
+    <div class="food-card" data-cat="pizza">
+      <img src="https://images.unsplash.com/photo-1565299624946-b28f40a0ae38?auto=format&fit=crop&w=400&q=80" alt="Pizza">
+      <div class="food-info">
+        <h3>Cheese Burst Pizza</h3>
+        <p>Loaded with mozzarella, olives & fresh basil</p>
+        <div class="price-row">
+          <span>₹249</span>
+          <button onclick="addToCart('Cheese Burst Pizza',249)">Add +</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="food-card" data-cat="burgers">
+      <img src="https://images.unsplash.com/photo-1568901346375-23c9450c58cd?auto=format&fit=crop&w=400&q=80" alt="Burger">
+      <div class="food-info">
+        <h3>Classic Chicken Burger</h3>
+        <p>Crispy patty, lettuce, cheese & special sauce</p>
+        <div class="price-row">
+          <span>₹149</span>
+          <button onclick="addToCart('Classic Chicken Burger',149)">Add +</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="food-card" data-cat="biryani">
+      <img src="https://images.unsplash.com/photo-1563379091339-03b21ab4a4f8?auto=format&fit=crop&w=400&q=80" alt="Biryani">
+      <div class="food-info">
+        <h3>Hyderabadi Chicken Biryani</h3>
+        <p>Authentic dum-cooked biryani with raita</p>
+        <div class="price-row">
+          <span>₹199</span>
+          <button onclick="addToCart('Hyderabadi Chicken Biryani',199)">Add +</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="food-card" data-cat="desserts">
+      <img src="https://images.unsplash.com/photo-1551024506-0bccd828d307?auto=format&fit=crop&w=400&q=80" alt="Dessert">
+      <div class="food-info">
+        <h3>Chocolate Brownie</h3>
+        <p>Warm fudgy brownie with vanilla ice cream</p>
+        <div class="price-row">
+          <span>₹99</span>
+          <button onclick="addToCart('Chocolate Brownie',99)">Add +</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="food-card" data-cat="drinks">
+      <img src="https://images.unsplash.com/photo-1544145945-f90425340c7e?auto=format&fit=crop&w=400&q=80" alt="Drink">
+      <div class="food-info">
+        <h3>Cold Coffee Shake</h3>
+        <p>Rich, creamy & topped with whipped cream</p>
+        <div class="price-row">
+          <span>₹89</span>
+          <button onclick="addToCart('Cold Coffee Shake',89)">Add +</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="food-card" data-cat="pizza">
+      <img src="https://images.unsplash.com/photo-1552566626-52f8b828add9?auto=format&fit=crop&w=400&q=80" alt="Pasta">
+      <div class="food-info">
+        <h3>Creamy Alfredo Pasta</h3>
+        <p>White sauce pasta with grilled veggies</p>
+        <div class="price-row">
+          <span>₹179</span>
+          <button onclick="addToCart('Creamy Alfredo Pasta',179)">Add +</button>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</section>
+
+<script>
+  // ---- Category Filter ----
+  const catButtons = document.querySelectorAll('#categoryBar button');
+  const foodCards = document.querySelectorAll('.food-card');
+
+  catButtons.forEach(btn => {
+    btn.addEventListener('click', () => {
+      catButtons.forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      const cat = btn.dataset.cat;
+      foodCards.forEach(card => {
+        card.style.display = (cat === 'all' || card.dataset.cat === cat) ? 'block' : 'none';
+      });
+    });
+  });
+
+  // ---- Cart Logic ----
+  let cart = [];
+
+  function addToCart(name, price){
+    const existing = cart.find(item => item.name === name);
+    if(existing){
+      existing.qty += 1;
+    } else {
+      cart.push({name, price, qty:1});
+    }
+    renderCart();
+    showCart();
+  }
+
+  function removeFromCart(name){
+    const existing = cart.find(item => item.name === name);
+    if(existing.qty > 1){
+      existing.qty -= 1;
+    } else {
+      cart = cart.filter(item => item.name !== name);
+    }
+    renderCart();
+  }
+
+  function renderCart(){
+    const cartItemsEl = document.getElementById('cartItems');
+    const totalCount = cart.reduce((sum,i) => sum + i.qty, 0);
+    const totalPrice = cart.reduce((sum,i) => sum + i.qty * i.price, 0);
+
+    document.getElementById('cartCount').textContent = totalCount;
+    document.getElementById('cartTotal').textContent = totalPrice;
+
+    if(cart.length === 0){
+      cartItemsEl.innerHTML = '<p class="empty-cart">Your cart is empty</p>';
+      return;
+    }
+
+    cartItemsEl.innerHTML = cart.map(item => `
+      <div class="cart-item">
+        <span>${item.name} x${item.qty}</span>
+        <span>
+          ₹${item.qty * item.price}
+          <button onclick="removeFromCart('${item.name}')">-</button>
+        </span>
+      </div>
+    `).join('');
+  }
+
+  function showCart(){
+    document.getElementById('cartPanel').classList.add('open');
+    document.getElementById('overlay').classList.add('show');
+  }
+
+  function closeCart(){
+    document.getElementById('cartPanel').classList.remove('open');
+    document.getElementById('overlay').classList.remove('show');
+  }
+</script>
+
+<footer>
+  <p>&copy; 2026 <span>TastyBite</span>. Made with HTML & CSS.</p>
+</footer>
+
+</body>
+</html>
